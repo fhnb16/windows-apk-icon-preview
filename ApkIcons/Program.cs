@@ -47,6 +47,14 @@ namespace ApkIcons
                         break;
 
                     default:
+                        try
+                        {
+                            if (OpenAction.Run(args[0])) break;
+                        }
+                        catch (Exception e)
+                        {
+                            TrayApp.Show(null, Localization.Text("RunFailed") + "\n\n" + e.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
                         PreviewForm preview;
                         try { preview = new PreviewForm(args[0]); }
                         catch (Exception) { throw new Exception(Localization.Text("OpenFailed", args[0])); }

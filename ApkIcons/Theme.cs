@@ -89,7 +89,7 @@ namespace ApkIcons
                 }
                 else
                 {
-                    c.BackColor = Back;
+                    c.BackColor = c is TextBox text && !text.ReadOnly ? Control : Back;
                 }
                 if (c is LinkLabel link)
                 {

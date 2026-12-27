@@ -106,10 +106,12 @@ namespace ApkIcons
                 .Concat(Localization.Languages.Select(l => Item(l.Key, l.Value))).ToArray();
         }
 
-        public void ShowLanguageMenu(Control link)
+        public void ShowLanguageMenu(Control link) => ShowMenu(link, LanguageItems());
+
+        void ShowMenu(Control link, ToolStripItem[] items)
         {
             var menu = new ContextMenuStrip { Renderer = new ThemedMenuRenderer(Theme.Current), RightToLeft = link.RightToLeft };
-            menu.Items.AddRange(LanguageItems());
+            menu.Items.AddRange(items);
             menu.Closed += (s, e) => _ui.BeginInvoke((Action)menu.Dispose);
             menu.Show(link, new Point(0, link.Height));
         }
@@ -131,6 +133,32 @@ namespace ApkIcons
             ShowWindow();
             _window.Location = location;
         })));
+
+        // ---------- двойной щелчок ----------
+
+        public void ShowOpenMenu(Control link)
+        {
+            ToolStripMenuItem Item(OpenMode mode) =>
+                new ToolStripMenuItem(OpenActionForm.Title(mode) + (mode == OpenMode.Preview ? "" : "…"), null,
+                    (s, e) => _ui.BeginInvoke((Action)(() => SelectOpenMode(mode)))) { Checked = OpenAction.Mode == mode };
+
+            ShowMenu(link, new ToolStripItem[]
+            {
+                Item(OpenMode.Preview), new ToolStripSeparator(), Item(OpenMode.Program), Item(OpenMode.Cmd), Item(OpenMode.PowerShell)
+            });
+        }
+
+        void SelectOpenMode(OpenMode mode) => Apply(() =>
+        {
+            if (mode != OpenMode.Preview)
+                using (var form = new OpenActionForm(mode))
+                {
+                    if (form.ShowDialog(_window) != DialogResult.OK) return;
+                    OpenAction.SetCommand(mode, form.Command);
+                    if (mode != OpenMode.Program) OpenAction.KeepWindow = form.KeepWindow;
+                }
+            OpenAction.Mode = mode;
+        });
 
         // ---------- окно ----------
 

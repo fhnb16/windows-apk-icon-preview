@@ -55,14 +55,17 @@ namespace ApkIcons
             }
         }
 
+        /// <summary>Файл — это запущенная сейчас программа или её точная копия.</summary>
+        static bool IsSelf(string exe) => string.Equals(exe, Self, StringComparison.OrdinalIgnoreCase) ||
+                                          File.ReadAllBytes(exe).SequenceEqual(File.ReadAllBytes(Self));
+
         static void SetAutostart(string exe) => Set(RunKey, RunName, "\"" + exe + "\" /tray");
 
         /// <summary>Копирует программу в %LOCALAPPDATA%\ApkIcons и возвращает путь к копии.</summary>
         static string Deploy()
         {
             var installed = InstalledExe;
-            if (installed != null && (string.Equals(installed, Self, StringComparison.OrdinalIgnoreCase) ||
-                                      File.ReadAllBytes(installed).SequenceEqual(File.ReadAllBytes(Self)))) return installed;
+            if (installed != null && IsSelf(installed)) return installed;
 
             // Каждая копия идёт в новую папку: старый exe может быть занят Проводником.
             string folder = Path.Combine(Folder, DateTime.Now.ToString("yyyyMMddHHmmssfff"));
@@ -170,8 +173,12 @@ namespace ApkIcons
             }
         }
 
-        /// <summary>Значки включены, но Проводник использует более старую копию, чем запущенная сейчас.</summary>
-        public static bool IsOutdated => IsEnabled && (InstalledExe == null || InstalledVersion < Updater.Current);
+        /// <summary>
+        /// Значки включены, но Проводник использует более старую копию, чем запущенная сейчас.
+        /// У локальных сборок номер всегда одинаковый, поэтому их сравниваем по содержимому.
+        /// </summary>
+        public static bool IsOutdated => IsEnabled &&
+            (InstalledExe == null || InstalledVersion < Updater.Current || Updater.IsLocalBuild && !IsSelf(InstalledExe));
 
         /// <summary>То же, что делает regasm /codebase, но для текущего пользователя.</summary>
         static void RegisterClass(Type type, string exe)
