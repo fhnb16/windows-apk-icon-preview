@@ -9,13 +9,20 @@
     <Prefer32Bit>false</Prefer32Bit>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <DebugType>embedded</DebugType>
-    <Version>1.0.0</Version>
+    <!-- Настоящий номер подставляет GitHub Actions из тега; 0.0.0 — локальная сборка -->
+    <Version>0.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 
 </Project>
