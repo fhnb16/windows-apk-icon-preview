@@ -130,14 +130,16 @@ namespace ApkIcons
             g.Clear(theme.Back);
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            var box = new Rectangle(1, (Height - Box) / 2, Box - 1, Box - 1);
+            bool rtl = RightToLeft == RightToLeft.Yes;
+            var box = new Rectangle(rtl ? Width - Box - 1 : 1, (Height - Box) / 2, Box - 1, Box - 1);
             var fill = !Checked ? theme.Control : Enabled ? theme.Accent : theme.Border;
             using (var brush = new SolidBrush(fill)) g.FillRectangle(brush, box);
             using (var pen = new Pen(Checked ? fill : theme.Border)) g.DrawRectangle(pen, box);
             if (Checked) DrawTick(g, box, theme.OnAccent);
 
-            var text = new Rectangle(Box + 8, 0, Width - Box - 8, Height);
-            TextRenderer.DrawText(g, Text, Font, text, Enabled ? theme.Fore : theme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            var text = new Rectangle(rtl ? 0 : Box + 8, 0, Width - Box - 8, Height);
+            TextRenderer.DrawText(g, Text, Font, text, Enabled ? theme.Fore : theme.Muted, 
+                TextFormatFlags.VerticalCenter | (rtl ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left));
             if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, text, theme.Fore, theme.Back);
         }
 
@@ -169,6 +171,12 @@ namespace ApkIcons
         {
             e.TextColor = e.Item.Enabled ? _theme.Fore : _theme.Muted;
             base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = _theme.Fore;
+            base.OnRenderArrow(e);
         }
 
         protected override void OnRenderImageMargin(ToolStripRenderEventArgs e) { }     // поле для галочек того же цвета, что и меню

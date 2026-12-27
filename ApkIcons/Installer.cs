@@ -91,7 +91,7 @@ namespace ApkIcons
             Set(SystemAssociation + ThumbnailKey, null, Braces(ApkThumbnailProvider.Id));
 
             string type = Classes + ProgId;
-            Set(type, null, "Приложение Android");
+            Set(type, null, Localization.Text("FileType"));
             Set(type, "TypeOverlay", "");       // без значка программы в углу эскиза
             Set(type + @"\shell\open\command", null, "\"" + exe + "\" \"%1\"");
             Set(type + ThumbnailKey, null, Braces(ApkThumbnailProvider.Id));
@@ -115,6 +115,14 @@ namespace ApkIcons
                 ext.SetValue(null, ProgId);
                 using (var open = ext.CreateSubKey("OpenWithProgids")) open.SetValue(ProgId, "");
             }
+            Refresh();
+        }
+
+        /// <summary>Обновляет название типа файла после смены языка.</summary>
+        public static void UpdateLanguage()
+        {
+            if (!IsEnabled) return;
+            Set(Classes + ProgId, null, Localization.Text("FileType"));
             Refresh();
         }
 

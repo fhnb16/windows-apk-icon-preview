@@ -22,7 +22,7 @@ namespace ApkIcons
         {
             if (TryAcquire()) return;
             ExitRequest.Set();
-            if (!TryAcquire(15000)) throw new TimeoutException("Программа уже запущена и не отвечает. Завершите её через диспетчер задач.");
+            if (!TryAcquire(15000)) throw new TimeoutException(Localization.Text("NotResponding"));
             ExitRequest.Reset();
         }
 

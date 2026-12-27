@@ -13,6 +13,7 @@ namespace ApkIcons
             Application.SetCompatibleTextRenderingDefault(false);
             try
             {
+                Localization.Apply();
                 switch (args.Length == 0 ? "" : args[0])
                 {
                     case "":
@@ -46,14 +47,17 @@ namespace ApkIcons
                         break;
 
                     default:
-                        Application.Run(new PreviewForm(args[0]));
+                        PreviewForm preview;
+                        try { preview = new PreviewForm(args[0]); }
+                        catch (Exception) { throw new Exception(Localization.Text("OpenFailed", args[0])); }
+                        Application.Run(preview);
                         break;
                 }
                 return 0;
             }
             catch (Exception e)
             {
-                MessageBox.Show(e.Message, "APK Icons", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                TrayApp.Show(null, e.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }

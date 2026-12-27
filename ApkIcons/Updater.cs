@@ -47,7 +47,7 @@ namespace ApkIcons
             var release = (Release)new DataContractJsonSerializer(typeof(Release)).ReadObject(json);
             var asset = release.Assets?.FirstOrDefault(a => a.Name == AssetName);
             if (asset == null || !asset.Url.StartsWith(PageUrl + "/releases/download/", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("В релизе " + release.Tag + " нет файла " + AssetName);
+                throw new InvalidDataException(Localization.Text("NoAsset", release.Tag, AssetName));
 
             const string prefix = "sha256:";
             return new Update
@@ -73,12 +73,12 @@ namespace ApkIcons
 
         public static void Verify(byte[] data, string sha256)
         {
-            if (sha256 == null) throw new InvalidDataException("GitHub не сообщил контрольную сумму файла, обновление отменено.");
+            if (sha256 == null) throw new InvalidDataException(Localization.Text("NoChecksum"));
             using (var sha = SHA256.Create())
             {
                 var actual = BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "");
                 if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Контрольная сумма скачанного файла не совпала, обновление отменено.");
+                    throw new InvalidDataException(Localization.Text("BadChecksum"));
             }
         }
 

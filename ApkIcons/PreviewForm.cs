@@ -34,8 +34,9 @@ namespace ApkIcons
                 var details = new TextBox
                 {
                     Bounds = new Rectangle(163, 80, 261, 64), Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, TabStop = false,
-                    Text = apk.Package + Environment.NewLine + "Версия " + (apk.Version ?? "не указана") + Environment.NewLine +
-                           (new FileInfo(path).Length / 1048576.0).ToString("0.0") + " МБ"
+                    Text = apk.Package + Environment.NewLine +
+                           (apk.Version == null ? Localization.Text("VersionUnknown") : Localization.Text("Version", apk.Version)) + Environment.NewLine +
+                           Localization.Text("Size", (new FileInfo(path).Length / 1048576.0).ToString("0.0"))
                 };
                 Controls.AddRange(new Control[] { picture, title, details });
             }

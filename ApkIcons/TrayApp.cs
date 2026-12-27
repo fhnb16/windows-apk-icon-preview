@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -58,7 +59,7 @@ namespace ApkIcons
 
         ContextMenuStrip BuildMenu()
         {
-            var menu = new ContextMenuStrip();
+            var menu = new ContextMenuStrip { RightToLeft = Localization.RightToLeft ? RightToLeft.Yes : RightToLeft.No };
             ToolStripMenuItem Item(string text, Action action)
             {
                 var item = new ToolStripMenuItem(text, null, (s, e) => action());
@@ -66,22 +67,26 @@ namespace ApkIcons
                 return item;
             }
 
-            var settings = Item("Параметры", ShowWindow);
+            var settings = Item(Localization.Text("Settings"), ShowWindow);
             settings.Font = new Font(settings.Font, FontStyle.Bold);
             menu.Items.Add(new ToolStripSeparator());
-            var icons = Item("Значки APK в Проводнике", ToggleIcons);
-            var small = Item("Мелкие значки", ToggleSmallIcons);
-            var autostart = Item("Запускать вместе с Windows", ToggleAutostart);
+            var icons = Item(Localization.Text("ShowIcons"), ToggleIcons);
+            var small = Item(Localization.Text("SmallIconsShort"), ToggleSmallIcons);
+            var autostart = Item(Localization.Text("AutostartShort"), ToggleAutostart);
             menu.Items.Add(new ToolStripSeparator());
-            var update = Item("Проверить обновления", () => CheckUpdates(true));
-            var cache = Item("Очистить кэш значков…", ClearCache);
-            Item("Страница на GitHub", OpenGitHub);
+            var update = Item(Localization.Text("CheckUpdates"), () => CheckUpdates(true));
+            var cache = Item(Localization.Text("ClearCache"), ClearCache);
+            Item(Localization.Text("GitHub"), OpenGitHub);
             menu.Items.Add(new ToolStripSeparator());
-            Item("Выход", Exit);
+            var language = new ToolStripMenuItem(Localization.Text("LanguageMenu"));
+            language.DropDownItems.AddRange(LanguageItems());
+            menu.Items.Add(language);
+            menu.Items.Add(new ToolStripSeparator());
+            Item(Localization.Text("Exit"), Exit);
 
             menu.Opening += (s, e) =>
             {
-                menu.Renderer = new ThemedMenuRenderer(Theme.Current);
+                menu.Renderer = language.DropDown.Renderer = new ThemedMenuRenderer(Theme.Current);
                 icons.Checked = small.Enabled = Installer.IsEnabled;
                 small.Checked = Installer.SmallIcons;
                 autostart.Checked = Installer.Autostart;
@@ -89,6 +94,43 @@ namespace ApkIcons
             };
             return menu;
         }
+
+        // ---------- язык ----------
+
+        ToolStripItem[] LanguageItems()
+        {
+            ToolStripMenuItem Item(string code, string name) =>
+                new ToolStripMenuItem(name, null, (s, e) => SelectLanguage(code)) { Checked = Localization.Selected == code };
+
+            return new ToolStripItem[] { Item("", Localization.Text("SystemLanguage")), new ToolStripSeparator() }
+                .Concat(Localization.Languages.Select(l => Item(l.Key, l.Value))).ToArray();
+        }
+
+        public void ShowLanguageMenu(Control link)
+        {
+            var menu = new ContextMenuStrip { Renderer = new ThemedMenuRenderer(Theme.Current), RightToLeft = link.RightToLeft };
+            menu.Items.AddRange(LanguageItems());
+            menu.Closed += (s, e) => _ui.BeginInvoke((Action)menu.Dispose);
+            menu.Show(link, new Point(0, link.Height));
+        }
+
+        // Меню и окно создаются заново, но уже после того, как закроется меню, в котором выбрали язык.
+        void SelectLanguage(string code) => _ui.BeginInvoke((Action)(() => Apply(() =>
+        {
+            Localization.Select(code);
+            Installer.UpdateLanguage();
+
+            var old = _tray.ContextMenuStrip;
+            _tray.ContextMenuStrip = BuildMenu();
+            old.Dispose();
+
+            if (_window == null) return;
+            var location = _window.Location;
+            _window.Dispose();
+            _window = null;
+            ShowWindow();
+            _window.Location = location;
+        })));
 
         // ---------- окно ----------
 
@@ -109,7 +151,7 @@ namespace ApkIcons
             if (!minimized && !AppSettings.CloseToTray) { Exit(); return; }
             if (AppSettings.TrayHintShown) return;
             AppSettings.TrayHintShown = true;
-            Balloon("Программа свёрнута в трей. Значки в Проводнике работают и без неё.");
+            Balloon(Localization.Text("TrayHint"));
         }
 
         // ---------- настройки ----------
@@ -148,36 +190,35 @@ namespace ApkIcons
             }
             catch (Exception e)
             {
-                if (manual) Error("Не удалось проверить обновления.\n\n" + e.GetBaseException().Message);
+                if (manual) Error(Localization.Text("CheckFailed") + "\n\n" + e.GetBaseException().Message);
                 return;
             }
             finally { Busy = false; }
 
             if (manual && _found != null) OfferUpdate(_found);
-            else if (manual) Message("Установлена последняя версия.");
-            else if (_found != null) Balloon("Доступна версия " + _found.Version + ". Нажмите, чтобы обновить.");
+            else if (manual) Message(Localization.Text("UpToDate"));
+            else if (_found != null) Balloon(Localization.Text("UpdateBalloon", _found.Version));
         }
 
         async void OfferUpdate(Updater.Update update)
         {
-            if (Busy || !Ask("Доступна версия " + update.Version + ", у вас " + Updater.Current + ".\n\nСкачать и установить?")) return;
+            if (Busy || !Ask(Localization.Text("UpdateQuestion", update.Version, Updater.Current))) return;
             Busy = true;
             try { await Updater.Install(update); }      // новая версия сама попросит эту закрыться
-            catch (Exception e) { Error("Не удалось обновить программу.\n\n" + e.GetBaseException().Message); }
+            catch (Exception e) { Error(Localization.Text("UpdateFailed") + "\n\n" + e.GetBaseException().Message); }
             finally { Busy = false; }
         }
 
         public async void ClearCache()
         {
-            if (Busy || !Ask("Значки хранятся в общем кэше Windows, поэтому очистятся эскизы и значки всех файлов. " +
-                             "Windows создаст их заново.\n\nПроводник перезапустится, открытые папки закроются. Продолжить?")) return;
+            if (Busy || !Ask(Localization.Text("CacheQuestion"))) return;
             Busy = true;
             try
             {
                 long freed = await Task.Run(() => IconCache.Clear());
-                Balloon("Кэш значков очищен: " + (freed / 1048576.0).ToString("0.0") + " МБ.");
+                Balloon(Localization.Text("CacheDone", (freed / 1048576.0).ToString("0.0")));
             }
-            catch (Exception e) { Error("Не удалось очистить кэш.\n\n" + e.Message); }
+            catch (Exception e) { Error(Localization.Text("CacheFailed") + "\n\n" + e.Message); }
             finally { Busy = false; }
         }
 
@@ -192,12 +233,16 @@ namespace ApkIcons
 
         // ---------- сообщения ----------
 
+        public static DialogResult Show(IWin32Window owner, string text, MessageBoxButtons buttons, MessageBoxIcon icon) =>
+            MessageBox.Show(owner, text, Title, buttons, icon, MessageBoxDefaultButton.Button1,
+                Localization.RightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0);
+
         void Balloon(string text) => _tray.ShowBalloonTip(5000, Title, text, ToolTipIcon.None);
 
-        void Message(string text) => MessageBox.Show(_window, text, Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        void Message(string text) => Show(_window, text, MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-        void Error(string text) => MessageBox.Show(_window, text, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        void Error(string text) => Show(_window, text, MessageBoxButtons.OK, MessageBoxIcon.Error);
 
-        bool Ask(string text) => MessageBox.Show(_window, text, Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        bool Ask(string text) => Show(_window, text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
     }
 }

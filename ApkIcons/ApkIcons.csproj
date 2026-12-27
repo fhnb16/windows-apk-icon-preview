@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <!-- Переводы лежат внутри exe, отдельных папок с языками рядом не нужно -->
+    <EmbeddedResource Include="Languages\*.txt" LogicalName="lang.%(Filename)" WithCulture="false" />
   </ItemGroup>
 
 </Project>

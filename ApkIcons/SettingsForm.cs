@@ -9,14 +9,14 @@ namespace ApkIcons
     {
         readonly TrayApp _app;
         bool _minimized;
-        readonly ThemedCheckBox _icons = new ThemedCheckBox("Показывать значки APK в Проводнике");
-        readonly ThemedCheckBox _small = new ThemedCheckBox("Также в режимах «Таблица», «Список» и «Мелкие значки»") { Margin = new Padding(24, 4, 3, 4) };
-        readonly ThemedCheckBox _autostart = new ThemedCheckBox("Запускать вместе с Windows (в трее)");
-        readonly ThemedCheckBox _closeToTray = new ThemedCheckBox("Сворачивать в трей при закрытии окна");
-        readonly ThemedCheckBox _autoUpdate = new ThemedCheckBox("Раз в день проверять обновления на GitHub");
-        readonly Label _hint = NewLabel("", new Padding(24, 0, 3, 6));
-        readonly Button _update = NewButton("Проверить обновления");
-        readonly Button _cache = NewButton("Очистить кэш значков…");
+        readonly ThemedCheckBox _icons = new ThemedCheckBox(Localization.Text("ShowIcons"));
+        readonly ThemedCheckBox _small = new ThemedCheckBox(Localization.Text("SmallIcons")) { Margin = Indent(4, 4) };
+        readonly ThemedCheckBox _autostart = new ThemedCheckBox(Localization.Text("Autostart"));
+        readonly ThemedCheckBox _closeToTray = new ThemedCheckBox(Localization.Text("CloseToTray"));
+        readonly ThemedCheckBox _autoUpdate = new ThemedCheckBox(Localization.Text("AutoUpdate"));
+        readonly Label _hint = NewLabel(Localization.Text("OtherProgram"), Indent(0, 6));
+        readonly Button _update = NewButton(Localization.Text("CheckUpdates"));
+        readonly Button _cache = NewButton(Localization.Text("ClearCache"));
 
         public SettingsForm(TrayApp app)
         {
@@ -32,9 +32,10 @@ namespace ApkIcons
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
             Padding = new Padding(16);
 
-            var note = NewLabel("Значки работают и без запущенной программы. В трее она нужна только для быстрых настроек и проверки обновлений.", new Padding(3, 0, 3, 8));
-            var version = NewLabel(Updater.IsLocalBuild ? "Локальная сборка" : "Версия " + Updater.Current, new Padding(3, 0, 12, 0));
-            var github = new LinkLabel { Text = "Страница на GitHub", AutoSize = true, Margin = new Padding(0) };
+            var note = NewLabel(Localization.Text("Note"), new Padding(3, 0, 3, 8));
+            var version = NewLabel(Updater.IsLocalBuild ? Localization.Text("LocalBuild") : Localization.Text("Version", Updater.Current), new Padding(3, 0, 12, 0));
+            var github = NewLink(Localization.Text("GitHub"));
+            var language = NewLink(Localization.Text("LanguageMenu") + ": " + Localization.Text("Language") + " ▾");
 
             var layout = NewPanel(FlowDirection.TopDown);
             layout.Dock = DockStyle.Fill;
@@ -42,9 +43,10 @@ namespace ApkIcons
             {
                 _icons, _small, _hint, _autostart, _closeToTray, _autoUpdate, note,
                 NewPanel(FlowDirection.LeftToRight, _update, _cache),
-                NewPanel(FlowDirection.LeftToRight, version, github)
+                NewPanel(FlowDirection.LeftToRight, version, github, language)
             });
             Controls.Add(layout);
+            if (Localization.RightToLeft) Mirror(layout);
 
             _icons.Click += (s, e) => _app.ToggleIcons();
             _small.Click += (s, e) => _app.ToggleSmallIcons();
@@ -53,6 +55,7 @@ namespace ApkIcons
             _autoUpdate.Click += (s, e) => _app.ToggleAutoUpdate();
             _update.Click += (s, e) => _app.CheckUpdates(true);
             _cache.Click += (s, e) => _app.ClearCache();
+            language.LinkClicked += (s, e) => _app.ShowLanguageMenu(language);
             github.LinkClicked += (s, e) => _app.OpenGitHub();
 
             Theme.Attach(this);
@@ -69,8 +72,6 @@ namespace ApkIcons
             _autoUpdate.Checked = AppSettings.AutoUpdate;
             _update.Enabled = _cache.Enabled = !_app.Busy;
             _hint.Visible = on && Installer.SmallIcons && Installer.OtherProgramChosen;
-            _hint.Text = "Файлы .apk сейчас открывает другая программа, поэтому мелкие значки не появятся. " +
-                         "Правый клик по файлу → «Открыть с помощью» → «Выбрать другое приложение» → APK Icons → «Всегда».";
         }
 
         protected override void OnResize(EventArgs e)
@@ -96,6 +97,27 @@ namespace ApkIcons
 
         static Label NewLabel(string text, Padding margin) =>
             new Label { Text = text, AutoSize = true, MaximumSize = new Size(400, 0), Margin = margin, Tag = "muted" };
+
+        /// <summary>
+        /// Раскладка справа налево. Панели зеркалим сами, а направление письма задаём только элементам с текстом:
+        /// так порядок не зависит от того, как WinForms переворачивает отступы.
+        /// </summary>
+        static void Mirror(FlowLayoutPanel panel)
+        {
+            if (panel.FlowDirection == FlowDirection.LeftToRight) panel.FlowDirection = FlowDirection.RightToLeft;
+            foreach (Control c in panel.Controls)
+            {
+                if (panel.FlowDirection == FlowDirection.TopDown) c.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                if (c is FlowLayoutPanel inner) Mirror(inner);
+                else c.RightToLeft = RightToLeft.Yes;
+            }
+        }
+
+        static LinkLabel NewLink(string text) => new LinkLabel { Text = text, AutoSize = true, Margin = new Padding(0, 0, 12, 0) };
+
+        /// <summary>Отступ с той стороны, откуда начинается строка.</summary>
+        static Padding Indent(int top, int bottom) =>
+            Localization.RightToLeft ? new Padding(3, top, 24, bottom) : new Padding(24, top, 3, bottom);
 
         static Button NewButton(string text) =>
             new Button { Text = text, AutoSize = true, Padding = new Padding(8, 3, 8, 3), Margin = new Padding(3, 3, 6, 3) };

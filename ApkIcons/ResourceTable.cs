@@ -62,10 +62,11 @@ namespace ApkIcons
                 if (v.Type == ResValue.String) v.Text = _strings[v.Data];
 
                 int cfg = c + 20, cfgSize = (int)U32(cfg);
+                string language = _b[cfg + 8] == 0 ? "" : new string(new[] { (char)_b[cfg + 8], (char)_b[cfg + 9] });
                 yield return new Candidate
                 {
                     Value = v,
-                    Language = _b[cfg + 8] == 0 ? "" : new string(new[] { (char)_b[cfg + 8], (char)_b[cfg + 9] }),
+                    Language = language == "in" ? "id" : language,      // Android хранит индонезийский под старым кодом
                     Density = U16(cfg + 14),
                     Sdk = U16(cfg + 24),
                     Night = cfgSize > 29 && (_b[cfg + 29] & 0x30) == 0x20
